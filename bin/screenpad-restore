@@ -2,10 +2,12 @@
 # Re-apply the ScreenPad "off" state at login.
 #
 # mutter persists the DP-1 *output* being off (monitors.xml), but the panel
-# backlight (bl_power) is a kernel attribute that resets to 0 (on) every boot.
-# So after a reboot the output is disabled yet the backlight glows. This runs
-# once at login and, if the toggle's off-flag is set, powers the backlight off
-# again so the persisted state actually holds.
+# power (bl_power) is a kernel attribute that resets every boot. This runs once
+# at login and, if the toggle's off-flag is set, re-applies the off-state.
+#
+# NOTE: bl_power polarity is inverted on this kernel (post GNOME 50 upgrade,
+# 2026-07): bl_power=0 = panel OFF/disconnected, bl_power=1 = panel ON. So the
+# off-state is bl_power=0 (was 1 on the old driver). See screenpad-toggle.
 DEV="asus_screenpad"
 OFF_FLAG="${XDG_CACHE_HOME:-$HOME/.cache}/screenpad-display.off"
 BL_POWER="/sys/class/backlight/$DEV/bl_power"
@@ -20,7 +22,7 @@ for _ in $(seq 1 25); do      # up to ~5s
 done
 
 if [ -w "$BL_POWER" ]; then
-  echo 1 > "$BL_POWER" && exit 0
+  echo 0 > "$BL_POWER" && exit 0
 fi
 echo "screenpad-restore: $BL_POWER not writable; backlight may still glow." >&2
 exit 1

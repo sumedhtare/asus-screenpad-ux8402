@@ -106,8 +106,17 @@ journalctl --user -u screenpad-trackpad.service -f
 - Brightness on/off depends on the `asus-wmi-screenpad` kernel module providing
   `/sys/class/backlight/asus_screenpad`.
 - mutter persists the ScreenPad *output* (DP-1) being off, but the panel
-  `bl_power` is a kernel attribute that resets to on (`0`) every boot — so after
-  a reboot the output stays disabled yet the backlight glows. The
-  `screenpad-restore` login service re-applies `bl_power=1` whenever the toggle's
-  off-flag (`~/.cache/screenpad-display.off`) is present, which is what keeps the
-  off-state holding across reboots.
+  `bl_power` is a kernel attribute that resets every boot — so after a reboot the
+  output stays disabled yet the panel can come back. The `screenpad-restore`
+  login service re-applies the off-state whenever the toggle's off-flag
+  (`~/.cache/screenpad-display.off`) is present, which is what keeps the off-state
+  holding across reboots.
+- **`bl_power` polarity is driver-dependent — verify it on your kernel.** On the
+  post-2026 driver (Ubuntu w/ GNOME 50, current kernels) it is: **`bl_power=1` =
+  panel ON** (DP-1 `connected`, advertises 2880x864) and **`bl_power=0` = panel
+  OFF** (DP-1 `disconnected`). Older drivers had this reversed. The scripts here
+  assume the newer polarity. If Super+F8 turns the panel *off* instead of on (or
+  the ScreenPad sits lit-but-blank), your driver uses the opposite polarity — swap
+  the `bl_power` values in `screenpad-toggle`, `screenpad-brightness`, and
+  `screenpad-restore`. Re-derive empirically: `echo 1 > bl_power` then check
+  `/sys/class/drm/card1-DP-1/status` and `.../modes`.

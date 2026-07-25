@@ -51,7 +51,8 @@ def backlight_off():
         with open(LEVEL_FILE, "w") as f:
             f.write(cur)
     open(OFF_FLAG, "w").close()
-    if not set_bl_power(1):
+    # bl_power=0 disconnects the panel on this kernel (see panel_power_on note).
+    if not set_bl_power(0):
         # No write access to bl_power yet: dim to 0 as a partial fallback
         # (panel may still glow until the udev rule is applied).
         bctl("set", "0")
@@ -60,14 +61,19 @@ def backlight_off():
 
 
 def panel_power_on():
-    """Power the backlight back on and clear the off-flag. Must run BEFORE
-    re-enabling the output: while bl_power=1 the panel stops advertising its
-    modes, so mutter would report 'no usable mode'."""
+    """Power the panel on and clear the off-flag. Must run BEFORE re-enabling
+    the output: the connector only advertises its modes while powered, else
+    mutter reports 'no usable mode'.
+
+    NOTE: bl_power polarity is INVERTED on this kernel's asus_screenpad driver
+    (post Ubuntu/GNOME 50 upgrade, 2026-07): bl_power=1 = panel ON, DP-1
+    connected + advertises 2880x864; bl_power=0 = DP-1 disconnected (blank).
+    The old driver was the reverse. See screenpad-brightness/-restore too."""
     try:
         os.remove(OFF_FLAG)
     except OSError:
         pass
-    set_bl_power(0)
+    set_bl_power(1)
 
 
 def restore_brightness():

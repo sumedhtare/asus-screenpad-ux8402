@@ -7,8 +7,10 @@ OFF_FLAG="${XDG_CACHE_HOME:-$HOME/.cache}/screenpad-display.off"
 BL_POWER="/sys/class/backlight/$DEV/bl_power"
 
 # Do nothing while the ScreenPad is toggled off, otherwise changing brightness
-# re-powers the panel. Truth = the toggle's off-flag, or bl_power==1.
-if [ -e "$OFF_FLAG" ] || [ "$(cat "$BL_POWER" 2>/dev/null)" = "1" ]; then
+# re-powers the panel. Truth = the toggle's off-flag, or bl_power==0.
+# NOTE: bl_power polarity is inverted on this kernel (post GNOME 50 upgrade):
+# bl_power=0 = panel OFF/disconnected, bl_power=1 = panel ON. See screenpad-toggle.
+if [ -e "$OFF_FLAG" ] || [ "$(cat "$BL_POWER" 2>/dev/null)" = "0" ]; then
   echo "ScreenPad is off; ignoring brightness change (toggle it on with Super+F8)." >&2
   exit 0
 fi
