@@ -23,6 +23,12 @@ _CACHE = os.environ.get("XDG_CACHE_HOME", os.path.expanduser("~/.cache"))
 LEVEL_FILE = os.path.join(_CACHE, "screenpad-brightness.level")
 # Read by screenpad-brightness to refuse re-lighting the panel while off.
 OFF_FLAG = os.path.join(_CACHE, "screenpad-display.off")
+# bl_power values. Current asus_wmi (kernel 7.0.0-48+) uses the standard
+# backlight semantics: 0 = FB_BLANK_UNBLANK (panel ON), 4 = FB_BLANK_POWERDOWN
+# (panel OFF, DP-1 disconnected); any other value is rejected with EINVAL.
+# Older drivers used 0/1 with differing polarity -- see README.
+BL_ON = 0
+BL_OFF = 4
 
 
 def bctl(*args):
@@ -31,7 +37,7 @@ def bctl(*args):
 
 
 def set_bl_power(value):
-    """Write bl_power (0=on, 1=off). Returns True if it took effect.
+    """Write bl_power (BL_ON / BL_OFF). Returns True if it took effect.
 
     bl_power is root-owned by default; needs the udev rule that grants the
     'video' group write access (see setup notes)."""
@@ -51,8 +57,7 @@ def backlight_off():
         with open(LEVEL_FILE, "w") as f:
             f.write(cur)
     open(OFF_FLAG, "w").close()
-    # bl_power=0 disconnects the panel on this kernel (see panel_power_on note).
-    if not set_bl_power(0):
+    if not set_bl_power(BL_OFF):
         # No write access to bl_power yet: dim to 0 as a partial fallback
         # (panel may still glow until the udev rule is applied).
         bctl("set", "0")
@@ -63,17 +68,12 @@ def backlight_off():
 def panel_power_on():
     """Power the panel on and clear the off-flag. Must run BEFORE re-enabling
     the output: the connector only advertises its modes while powered, else
-    mutter reports 'no usable mode'.
-
-    NOTE: bl_power polarity is INVERTED on this kernel's asus_screenpad driver
-    (post Ubuntu/GNOME 50 upgrade, 2026-07): bl_power=1 = panel ON, DP-1
-    connected + advertises 2880x864; bl_power=0 = DP-1 disconnected (blank).
-    The old driver was the reverse. See screenpad-brightness/-restore too."""
+    mutter reports 'no usable mode'."""
     try:
         os.remove(OFF_FLAG)
     except OSError:
         pass
-    set_bl_power(1)
+    set_bl_power(BL_ON)
 
 
 def restore_brightness():
@@ -154,7 +154,7 @@ def main():
 
     if want_on:
         # Power the panel on first, then poll state until DP-1 advertises its
-        # modes again (it reports none while bl_power=1, and the panel takes a
+        # modes again (it reports none while powered down, and the panel takes a
         # variable moment to come back -- a fixed sleep is unreliable).
         panel_power_on()
         for _ in range(25):  # up to ~5s

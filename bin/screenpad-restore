@@ -5,9 +5,8 @@
 # power (bl_power) is a kernel attribute that resets every boot. This runs once
 # at login and, if the toggle's off-flag is set, re-applies the off-state.
 #
-# NOTE: bl_power polarity is inverted on this kernel (post GNOME 50 upgrade,
-# 2026-07): bl_power=0 = panel OFF/disconnected, bl_power=1 = panel ON. So the
-# off-state is bl_power=0 (was 1 on the old driver). See screenpad-toggle.
+# Off-state is bl_power=4 (FB_BLANK_POWERDOWN) on current asus_wmi (kernel
+# 7.0.0-48+); 0 = on, other values are rejected. See screenpad-toggle.
 DEV="asus_screenpad"
 OFF_FLAG="${XDG_CACHE_HOME:-$HOME/.cache}/screenpad-display.off"
 BL_POWER="/sys/class/backlight/$DEV/bl_power"
@@ -22,7 +21,7 @@ for _ in $(seq 1 25); do      # up to ~5s
 done
 
 if [ -w "$BL_POWER" ]; then
-  echo 0 > "$BL_POWER" && exit 0
+  echo 4 > "$BL_POWER" && exit 0
 fi
 echo "screenpad-restore: $BL_POWER not writable; backlight may still glow." >&2
 exit 1

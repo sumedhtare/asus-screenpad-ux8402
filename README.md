@@ -111,12 +111,12 @@ journalctl --user -u screenpad-trackpad.service -f
   login service re-applies the off-state whenever the toggle's off-flag
   (`~/.cache/screenpad-display.off`) is present, which is what keeps the off-state
   holding across reboots.
-- **`bl_power` polarity is driver-dependent — verify it on your kernel.** On the
-  post-2026 driver (Ubuntu w/ GNOME 50, current kernels) it is: **`bl_power=1` =
-  panel ON** (DP-1 `connected`, advertises 2880x864) and **`bl_power=0` = panel
-  OFF** (DP-1 `disconnected`). Older drivers had this reversed. The scripts here
-  assume the newer polarity. If Super+F8 turns the panel *off* instead of on (or
-  the ScreenPad sits lit-but-blank), your driver uses the opposite polarity — swap
-  the `bl_power` values in `screenpad-toggle`, `screenpad-brightness`, and
-  `screenpad-restore`. Re-derive empirically: `echo 1 > bl_power` then check
-  `/sys/class/drm/card1-DP-1/status` and `.../modes`.
+- **`bl_power` values are driver-dependent — verify them on your kernel.** On the
+  current `asus_wmi` (kernel 7.0.0-48+) it follows standard backlight semantics:
+  **`bl_power=0` = panel ON** and **`bl_power=4` (FB_BLANK_POWERDOWN) = panel OFF**
+  (DP-1 `disconnected`); any other value is rejected (`dmesg`: "Invalid screenpad
+  backlight power state"). Earlier drivers took `0`/`1`, with the polarity flipping
+  between versions. If Super+F8 leaves the ScreenPad lit, or it sits lit but blank,
+  check `dmesg` and re-derive the values: write a candidate to `bl_power`, then check
+  `/sys/class/drm/card1-DP-1/status` and `.../modes`. Update `BL_ON`/`BL_OFF` in
+  `screenpad-toggle`, the guard in `screenpad-brightness`, and `screenpad-restore`.
